@@ -5,7 +5,7 @@
   "main": "index.html",
   "scripts": {
     "start": "python -m http.server 8172",
-    "lint:syntax": "node --check audio.js && node --check levels.js && node --check renderer.js && node --check game.js",
+    "lint:syntax": "node --check src/js/audio.js && node --check src/js/levels.js && node --check src/js/renderer.js && node --check src/js/game.js",
     "test": "node tests/game.test.js"
   },
   "keywords": [
