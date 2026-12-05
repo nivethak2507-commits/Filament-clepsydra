@@ -142,8 +142,18 @@
   }
 
   function startLevel(index) {
-    currentLevelIndex = index;
-    const lvl = window.LEVELS[index];
+    const safeIdx = window.LabValidator
+      ? window.LabValidator.clampNumber(Math.floor(index), 0, window.LEVELS.length - 1, 0)
+      : Math.max(0, Math.min(window.LEVELS.length - 1, index));
+    currentLevelIndex = safeIdx;
+    const lvl = window.LEVELS[safeIdx];
+    if (window.LabValidator) {
+      const levelErrors = window.LabValidator.validateLevel(lvl);
+      if (levelErrors.length > 0) {
+        console.error('Invalid level configuration:', levelErrors);
+        return;
+      }
+    }
     keys.clear();
 
     const vessels = lvl.vessels.map((v) => ({
@@ -656,7 +666,13 @@
 
   // Convert mouse event to logical 1200x680 canvas coordinates (accounting for object-fit: contain)
   function getCanvasLogicalPos(evt) {
+    if (!evt || typeof evt.clientX !== 'number' || typeof evt.clientY !== 'number') {
+      return { x: -1, y: -1 };
+    }
     const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) {
+      return { x: -1, y: -1 };
+    }
     const targetRatio = LOGICAL_W / LOGICAL_H;
     const rectRatio = rect.width / rect.height;
 
@@ -680,7 +696,8 @@
   }
 
   function findSiphonAt(lx, ly) {
-    if (!gameState) return null;
+    if (!gameState || !Number.isFinite(lx) || !Number.isFinite(ly)) return null;
+    if (lx < 0 || lx > LOGICAL_W || ly < 0 || ly > LOGICAL_H) return null;
     for (const s of gameState.siphons) {
       if (lx >= s.x - 6 && lx <= s.x + s.w + 6 && ly >= s.y - 12 && ly <= s.y + s.h + 6) {
         return s;
