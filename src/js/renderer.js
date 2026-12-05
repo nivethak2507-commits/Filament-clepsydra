@@ -1,6 +1,14 @@
 // Canvas Renderer for G1072: Filament Clepsydra
 class LabRenderer {
   constructor(canvas) {
+    const cfg = window.GAME_CONFIG || {};
+    this.width = cfg.CANVAS ? cfg.CANVAS.WIDTH : 1200;
+    this.height = cfg.CANVAS ? cfg.CANVAS.HEIGHT : 680;
+    this.phaseColors = cfg.PHASE_COLORS || {
+      RED: '#ff2a55',
+      AMBER: '#ff9100',
+      CYAN: '#00e5ff'
+    };
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.bgTubes = [
@@ -10,8 +18,8 @@ class LabRenderer {
       { x: 1030, y: 85, w: 76, h: 430, phase: 3.9 }
     ];
     this.motes = Array.from({ length: 38 }, (_, i) => ({
-      x: (i * 197) % 1200,
-      y: (i * 113) % 680,
+      x: (i * 197) % this.width,
+      y: (i * 113) % this.height,
       r: 1.1 + (i % 3) * 0.7,
       vy: -8 - (i % 5) * 4,
       hue: i % 2 === 0 ? '#ffbe3b' : '#00e5ff',
@@ -20,9 +28,14 @@ class LabRenderer {
   }
 
   getPhaseColor(phaseName) {
-    if (phaseName === 'RED') return '#ff2a55';
-    if (phaseName === 'AMBER') return '#ff9100';
-    return '#00e5ff';
+    return this.phaseColors[phaseName] || this.phaseColors.CYAN;
+  }
+
+  drawCenteredLabel(ctx, text, cx, y, color, sizePx = 10) {
+    ctx.font = `700 ${sizePx}px "Share Tech Mono", Consolas, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = color;
+    ctx.fillText(text, cx, y);
   }
 
   renderMenuBackdrop(time) {
@@ -436,15 +449,10 @@ class LabRenderer {
     ctx.restore();
 
     // Status text inside switch
-    ctx.font = '700 9px "Share Tech Mono", Consolas, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = s.active ? '#2dff9b' : '#b7cbe8';
-    ctx.fillText(s.active ? 'ON' : 'OFF', cx, s.y + s.h - 6);
+    this.drawCenteredLabel(ctx, s.active ? 'ON' : 'OFF', cx, s.y + s.h - 6, s.active ? '#2dff9b' : '#b7cbe8', 9);
 
     // Label & interaction prompt above
-    ctx.font = '700 10px "Share Tech Mono", Consolas, monospace';
-    ctx.fillStyle = accent;
-    ctx.fillText(s.label, cx, s.y - 6);
+    this.drawCenteredLabel(ctx, s.label, cx, s.y - 6, accent, 10);
 
     if (isNear || isHovered) {
       ctx.fillStyle = 'rgba(5, 12, 28, 0.9)';
@@ -454,9 +462,7 @@ class LabRenderer {
       ctx.roundRect(cx - 38, s.y - 34, 76, 17, 5);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#ffbe3b';
-      ctx.font = '700 10px "Share Tech Mono", Consolas, monospace';
-      ctx.fillText(isNear ? 'E / CLICK' : 'CLICK', cx, s.y - 22);
+      this.drawCenteredLabel(ctx, isNear ? 'E / CLICK' : 'CLICK', cx, s.y - 22, '#ffbe3b', 10);
     }
 
     ctx.restore();
@@ -489,10 +495,7 @@ class LabRenderer {
     ctx.shadowBlur = 0;
 
     // Label
-    ctx.font = '700 10px "Share Tech Mono", Consolas, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = open ? '#2dff9b' : '#ffbe3b';
-    ctx.fillText(open ? `${g.label} OPEN` : `${g.label}`, g.x + g.w / 2, g.y - 7);
+    this.drawCenteredLabel(ctx, open ? `${g.label} OPEN` : `${g.label}`, g.x + g.w / 2, g.y - 7, open ? '#2dff9b' : '#ffbe3b', 10);
     ctx.restore();
   }
 
@@ -552,10 +555,7 @@ class LabRenderer {
       ctx.stroke();
     }
 
-    ctx.font = '700 11px "Share Tech Mono", Consolas, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = open ? '#2dff9b' : '#ff9100';
-    ctx.fillText(open ? 'EXIT OPEN' : 'EXIT LOCKED', x + w / 2, y - 9);
+    this.drawCenteredLabel(ctx, open ? 'EXIT OPEN' : 'EXIT LOCKED', x + w / 2, y - 9, open ? '#2dff9b' : '#ff9100', 11);
     ctx.restore();
   }
 
@@ -582,10 +582,7 @@ class LabRenderer {
       ctx.strokeRect(b.x + 4, b.y + 4, b.w - 8, b.h - 8);
       ctx.setLineDash([]);
       ctx.globalAlpha = 0.9;
-      ctx.font = '700 10px "Share Tech Mono", Consolas, monospace';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = hex;
-      ctx.fillText('OPEN', b.x + b.w / 2, b.y - 12);
+      this.drawCenteredLabel(ctx, 'OPEN', b.x + b.w / 2, b.y - 12, hex, 10);
     } else {
       // Active solid energy beam
       ctx.fillStyle = hex;
@@ -607,10 +604,7 @@ class LabRenderer {
       ctx.stroke();
 
       ctx.shadowBlur = 0;
-      ctx.font = '700 10px "Share Tech Mono", Consolas, monospace';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = hex;
-      ctx.fillText(b.color, cx, b.y - 12);
+      this.drawCenteredLabel(ctx, b.color, cx, b.y - 12, hex, 10);
     }
     ctx.restore();
   }
