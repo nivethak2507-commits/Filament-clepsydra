@@ -620,6 +620,22 @@ kbd {
   color: var(--text-main);
 }
 
+.error-banner {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: rgba(65, 14, 28, 0.95);
+  border: 1px solid var(--red);
+  color: #ffd5de;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  box-shadow: 0 0 20px rgba(255, 42, 85, 0.45);
+}
+
 /* Bottom Controls Bar */
 .controls-bar {
   width: 100%;

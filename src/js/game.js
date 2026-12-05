@@ -18,7 +18,23 @@
   const PROGRESS_STORAGE_KEY = CFG.STORAGE_KEYS ? CFG.STORAGE_KEYS.PROGRESS : 'filament_clepsydra_progress_v1';
 
   const canvas = document.getElementById('game-canvas');
-  const renderer = new window.LabRenderer(canvas);
+  const errorBannerEl = document.getElementById('error-banner');
+
+  function showError(message) {
+    if (errorBannerEl) {
+      errorBannerEl.textContent = message;
+      errorBannerEl.classList.remove('hidden');
+    }
+    console.error('[Filament Clepsydra]', message);
+  }
+
+  let renderer = null;
+  try {
+    renderer = new window.LabRenderer(canvas);
+  } catch (err) {
+    showError(`Graphics initialization failed: ${err.message}`);
+    return;
+  }
 
   // Screens
   const screens = {
@@ -878,21 +894,34 @@
 
   // Main Animation Loop
   function frame(now) {
-    const rawDt = (now - lastFrameTime) / 1000;
-    lastFrameTime = now;
-    const dt = Math.min(0.05, Math.max(0.001, rawDt));
+    try {
+      const rawDt = (now - lastFrameTime) / 1000;
+      lastFrameTime = now;
+      const dt = Math.min(PHYS.MAX_DT ?? 0.05, Math.max(PHYS.MIN_DT ?? 0.001, rawDt));
 
-    if (appMode === 'playing' && gameState) {
-      updateSimulation(dt);
-      if (gameState) renderer.renderGame(gameState);
-    } else if (gameState && ['paused', 'win', 'gameover'].includes(appMode)) {
-      renderer.renderGame(gameState);
-    } else {
-      menuClock += dt;
-      renderer.renderMenuBackdrop(menuClock);
+      if (appMode === 'playing' && gameState) {
+        updateSimulation(dt);
+        if (gameState) renderer.renderGame(gameState);
+      } else if (gameState && ['paused', 'win', 'gameover'].includes(appMode)) {
+        renderer.renderGame(gameState);
+      } else {
+        menuClock += dt;
+        renderer.renderMenuBackdrop(menuClock);
+      }
+    } catch (err) {
+      appMode = 'paused';
+      showError(`Simulation error: ${err.message}`);
+      return;
     }
 
     requestAnimationFrame(frame);
+  }
+
+  if (window.LabValidator) {
+    const validation = window.LabValidator.validateAllLevels(window.LEVELS);
+    if (!validation.valid) {
+      showError(`Level validation issue: ${validation.errors[0]}`);
+    }
   }
 
   renderLevelCards();

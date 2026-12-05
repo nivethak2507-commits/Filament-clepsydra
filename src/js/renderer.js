@@ -9,8 +9,14 @@ class LabRenderer {
       AMBER: '#ff9100',
       CYAN: '#00e5ff'
     };
+    if (!canvas || typeof canvas.getContext !== 'function') {
+      throw new Error('HTML5 Canvas element is unavailable.');
+    }
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    if (!this.ctx) {
+      throw new Error('2D rendering context could not be initialized.');
+    }
     this.bgTubes = [
       { x: 130, y: 90, w: 66, h: 420, phase: 0.2 },
       { x: 405, y: 60, w: 80, h: 470, phase: 1.4 },
