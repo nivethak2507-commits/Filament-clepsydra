@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1072: Filament Clepsydra</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Gameplay HUD -->
+    <header id="hud" class="hud hidden" aria-label="Game HUD">
+      <div class="hud-group hud-left">
+        <div class="hud-badge">
+          <span class="hud-label">CHAMBER</span>
+          <span id="hud-level" class="hud-value">LVL 1 · EASY</span>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">INTEGRITY</span>
+          <div id="hud-lives" class="lives-row" aria-label="Player lives"></div>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">TIMER</span>
+          <span id="hud-timer" class="hud-value mono">02:30</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="hud-badge barrier-badge">
+          <span class="hud-label">BARRIER PHASE</span>
+          <div class="barrier-status">
+            <span id="hud-barrier-dot" class="phase-dot"></span>
+            <span id="hud-barrier-color" class="hud-value">CYAN</span>
+          </div>
+          <div class="phase-bar-track">
+            <div id="hud-barrier-bar" class="phase-bar-fill"></div>
+          </div>
+        </div>
+
+        <div id="hud-vessels" class="vessels-strip" aria-label="Water vessel levels"></div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="hud-badge progress-badge">
+          <span class="hud-label">PROGRESS</span>
+          <span id="hud-progress" class="hud-value">0/1 LOCKED</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">🔊</button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause (ESC)">⏸</button>
+      </div>
+    </header>
+
+    <!-- Main Playfield Stage -->
+    <main class="stage-wrapper">
+      <canvas id="game-canvas" width="1200" height="680"></canvas>
+
+      <!-- Main Menu Overlay -->
+      <section id="screen-menu" class="overlay-screen active">
+        <div class="menu-panel glass-panel">
+          <div class="lab-tag">PROJECT G1072 // VACUUM TUBE LABORATORY</div>
+          <h1 class="game-title">FILAMENT CLEPSYDRA</h1>
+          <p class="game-subtitle">
+            Balance tungsten-lit water clocks, time tri-phase energy barriers, and evade overheating glass anodes.
+          </p>
+
+          <div class="menu-actions">
+            <button id="btn-play" class="btn btn-primary" type="button">▶ Play Game</button>
+            <button id="btn-levels" class="btn btn-secondary" type="button">☷ Level Selection</button>
+            <button id="btn-howto" class="btn btn-secondary" type="button">? How to Play</button>
+          </div>
+
+          <div class="controls-preview">
+            <div class="controls-title">MANUAL LABORATORY CONTROLS</div>
+            <div class="controls-grid">
+              <div class="ctrl-item"><kbd>A</kbd> / <kbd>D</kbd> or <kbd>◀</kbd> / <kbd>▶</kbd> <span>Move</span></div>
+              <div class="ctrl-item"><kbd>SPACE</kbd> <span>Jump</span></div>
+              <div class="ctrl-item"><kbd>E</kbd> <span>Toggle Nearby Siphon</span></div>
+              <div class="ctrl-item"><kbd>MOUSE CLICK</kbd> <span>Operate Siphon Valves</span></div>
+              <div class="ctrl-item"><kbd>ESC</kbd> <span>Pause Simulation</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- How to Play Overlay -->
+      <section id="screen-howto" class="overlay-screen">
+        <div class="modal-panel glass-panel">
+          <div class="lab-tag">OPERATOR BRIEFING</div>
+          <h2 class="modal-title">HOW TO PLAY</h2>
+          <div class="howto-grid">
+            <div class="howto-card">
+              <h3>1. Water-Drip Clepsydra</h3>
+              <p>Each glass vessel has a highlighted <strong>Target Zone</strong>. Walk to a siphon valve and press <kbd>E</kbd>, or <strong>click</strong> the on-screen siphon valve buttons directly with your mouse to turn dripping or draining ON/OFF.</p>
+            </div>
+            <div class="howto-card">
+              <h3>2. Matching &amp; Gates</h3>
+              <p>Keep every required vessel inside its target water level band. Matching vessels unlocks internal blast gates and the final <strong>Exit Gate</strong>. Higher chambers slowly evaporate water, requiring careful timing.</p>
+            </div>
+            <div class="howto-card">
+              <h3>3. Tri-Phase Barriers</h3>
+              <p>Color-coded barriers (<span class="txt-red">RED</span>, <span class="txt-amber">AMBER</span>, <span class="txt-cyan">CYAN</span>) cycle continuously. A barrier only opens when the HUD's <strong>Barrier Phase</strong> matches its color.</p>
+            </div>
+            <div class="howto-card">
+              <h3>4. Anodes &amp; Hazards</h3>
+              <p>Avoid <strong>Overheating Glass Anodes</strong> when they glow bright crimson/white, and dodge patrolling arc drones. Losing all 3 integrity cells or running out of time ends the run.</p>
+            </div>
+          </div>
+          <div class="controls-strip-inline">
+            <span><kbd>A/D</kbd> or <kbd>◀/▶</kbd> Move</span>
+            <span><kbd>SPACE</kbd> Jump</span>
+            <span><kbd>E</kbd> Interact</span>
+            <span><kbd>CLICK</kbd> Siphon Valves</span>
+            <span><kbd>ESC</kbd> Pause</span>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-howto-back" class="btn btn-primary" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Selection Overlay -->
+      <section id="screen-levels" class="overlay-screen">
+        <div class="modal-panel glass-panel wide">
+          <div class="lab-tag">CHAMBER DIRECTORY</div>
+          <h2 class="modal-title">SELECT LABORATORY LEVEL</h2>
+          <div id="level-cards" class="level-cards"></div>
+          <div class="modal-actions">
+            <button id="btn-levels-back" class="btn btn-secondary" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="screen-pause" class="overlay-screen">
+        <div class="modal-panel glass-panel compact">
+          <div class="lab-tag">SIMULATION SUSPENDED</div>
+          <h2 class="modal-title">PAUSED</h2>
+          <div class="menu-actions">
+            <button id="btn-resume" class="btn btn-primary" type="button">▶ Resume</button>
+            <button id="btn-pause-restart" class="btn btn-secondary" type="button">↻ Restart Level</button>
+            <button id="btn-pause-levels" class="btn btn-secondary" type="button">☷ Level Selection</button>
+            <button id="btn-pause-menu" class="btn btn-danger" type="button">⌂ Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Completed Overlay -->
+      <section id="screen-win" class="overlay-screen">
+        <div class="modal-panel glass-panel compact">
+          <div class="lab-tag success">CHAMBER STABILIZED</div>
+          <h2 class="modal-title">LEVEL COMPLETED</h2>
+          <p id="win-summary" class="result-summary"></p>
+          <div class="menu-actions">
+            <button id="btn-next-level" class="btn btn-primary" type="button">Next Level ▶</button>
+            <button id="btn-win-restart" class="btn btn-secondary" type="button">↻ Replay Level</button>
+            <button id="btn-win-menu" class="btn btn-secondary" type="button">⌂ Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="screen-gameover" class="overlay-screen">
+        <div class="modal-panel glass-panel compact">
+          <div class="lab-tag danger">CONTAINMENT FAILURE</div>
+          <h2 class="modal-title danger-text">GAME OVER</h2>
+          <p id="gameover-reason" class="result-summary"></p>
+          <div class="menu-actions">
+            <button id="btn-retry" class="btn btn-primary" type="button">↻ Restart Level</button>
+            <button id="btn-go-menu" class="btn btn-secondary" type="button">⌂ Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Final Congratulations Overlay -->
+      <section id="screen-congrats" class="overlay-screen">
+        <div class="modal-panel glass-panel">
+          <div class="lab-tag success">PROJECT G1072 COMPLETE</div>
+          <h2 class="modal-title congrats-title">CONGRATULATIONS!</h2>
+          <p class="result-summary">
+            All three Filament Clepsydra chambers have been synchronized. The vacuum-tube lab is running at peak harmonic equilibrium!
+          </p>
+          <div id="congrats-stats" class="congrats-stats"></div>
+          <div class="menu-actions horizontal">
+            <button id="btn-play-again" class="btn btn-primary" type="button">▶ Play Again (Level 1)</button>
+            <button id="btn-congrats-levels" class="btn btn-secondary" type="button">☷ Level Selection</button>
+            <button id="btn-congrats-menu" class="btn btn-secondary" type="button">⌂ Main Menu</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Controls Bar during Gameplay -->
+    <footer id="controls-bar" class="controls-bar hidden">
+      <span><kbd>A/D</kbd> / <kbd>◀/▶</kbd> Move</span>
+      <span><kbd>SPACE</kbd> Jump</span>
+      <span><kbd>E</kbd> Activate Siphon</span>
+      <span><kbd>CLICK</kbd> Toggle Canvas Valves</span>
+      <span><kbd>ESC</kbd> Pause</span>
+      <span id="hud-objective-hint" class="objective-hint"></span>
+    </footer>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="levels.js"></script>
+  <script src="renderer.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
