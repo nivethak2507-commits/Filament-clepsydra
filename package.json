@@ -1,0 +1,18 @@
+{
+  "name": "filament-clepsydra",
+  "version": "1.0.0",
+  "description": "G1072: Filament Clepsydra - A futuristic vacuum-tube laboratory 2D platformer and water-clock puzzle game.",
+  "main": "index.html",
+  "scripts": {
+    "start": "python -m http.server 8172",
+    "lint:syntax": "node --check audio.js && node --check levels.js && node --check renderer.js && node --check game.js",
+    "test": "node tests/game.test.js"
+  },
+  "keywords": [
+    "html5-canvas",
+    "platformer",
+    "puzzle-game",
+    "filament-clepsydra"
+  ],
+  "license": "MIT"
+}
