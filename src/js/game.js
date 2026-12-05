@@ -1,11 +1,21 @@
 // Core Game Engine for G1072: Filament Clepsydra
 (() => {
-  const LOGICAL_W = 1200;
-  const LOGICAL_H = 680;
-  const GRAVITY = 1450;
-  const MOVE_SPEED = 290;
-  const JUMP_VELOCITY = -580;
-  const PHASES = ['RED', 'AMBER', 'CYAN'];
+  const CFG = window.GAME_CONFIG || {};
+  const LOGICAL_W = CFG.CANVAS ? CFG.CANVAS.WIDTH : 1200;
+  const LOGICAL_H = CFG.CANVAS ? CFG.CANVAS.HEIGHT : 680;
+  const PHYS = CFG.PHYSICS || {};
+  const GRAVITY = PHYS.GRAVITY ?? 1450;
+  const MOVE_SPEED = PHYS.MOVE_SPEED ?? 290;
+  const JUMP_VELOCITY = PHYS.JUMP_VELOCITY ?? -580;
+  const MAX_FALL_SPEED = PHYS.MAX_FALL_SPEED ?? 820;
+  const COYOTE_TIME = PHYS.COYOTE_TIME ?? 0.09;
+  const JUMP_BUFFER_TIME = PHYS.JUMP_BUFFER ?? 0.1;
+  const GAMEPLAY = CFG.GAMEPLAY || {};
+  const DEFAULT_LIVES = GAMEPLAY.DEFAULT_LIVES ?? 3;
+  const INVULN_DURATION = GAMEPLAY.INVULN_DURATION ?? 1.45;
+  const SIPHON_RADIUS = GAMEPLAY.SIPHON_INTERACT_RADIUS ?? 56;
+  const PHASES = CFG.PHASES ? [...CFG.PHASES] : ['RED', 'AMBER', 'CYAN'];
+  const PROGRESS_STORAGE_KEY = CFG.STORAGE_KEYS ? CFG.STORAGE_KEYS.PROGRESS : 'filament_clepsydra_progress_v1';
 
   const canvas = document.getElementById('game-canvas');
   const renderer = new window.LabRenderer(canvas);
@@ -41,12 +51,47 @@
   let appMode = 'menu'; // menu | howto | levels | playing | paused | win | gameover | congrats
   let currentLevelIndex = 0;
   let completedLevels = new Set();
+  let bestTimes = {};
   let runStats = {};
   let keys = new Set();
   let gameState = null;
   let lastFrameTime = performance.now();
   let menuClock = 0;
   let dripSoundTimer = 0;
+
+  function loadProgress() {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.completed)) {
+        completedLevels = new Set(parsed.completed);
+      }
+      if (parsed.bestTimes && typeof parsed.bestTimes === 'object') {
+        bestTimes = parsed.bestTimes;
+      }
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+  }
+
+  function saveProgress() {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      localStorage.setItem(
+        PROGRESS_STORAGE_KEY,
+        JSON.stringify({
+          completed: Array.from(completedLevels),
+          bestTimes
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  loadProgress();
 
   function showScreen(name) {
     Object.entries(screens).forEach(([key, el]) => {
@@ -68,6 +113,8 @@
     levelCardsEl.innerHTML = '';
     window.LEVELS.forEach((lvl, idx) => {
       const done = completedLevels.has(lvl.id);
+      const best = bestTimes[lvl.id];
+      const bestLabel = Number.isFinite(best) ? ` &nbsp;|&nbsp; Best: ${formatTime(best)} left` : '';
       const card = document.createElement('div');
       card.className = 'level-card';
       card.innerHTML = `
@@ -81,7 +128,7 @@
         </div>
         <div>
           <div class="level-meta">
-            Vessels: ${lvl.vessels.length} &nbsp;|&nbsp; Time: ${formatTime(lvl.timeLimit)} &nbsp;|&nbsp; Cycle: ${lvl.barrierCycle}s
+            Vessels: ${lvl.vessels.length} &nbsp;|&nbsp; Time: ${formatTime(lvl.timeLimit)} &nbsp;|&nbsp; Cycle: ${lvl.barrierCycle}s${bestLabel}
           </div>
           <button class="btn btn-primary" style="width:100%" type="button">Launch Level ${lvl.id}</button>
         </div>
@@ -131,8 +178,8 @@
       level: lvl,
       elapsed: 0,
       timeLeft: lvl.timeLimit,
-      lives: 3,
-      maxLives: 3,
+      lives: DEFAULT_LIVES,
+      maxLives: DEFAULT_LIVES,
       phaseIndex: 2, // Start on CYAN so player sees Phase Bar immediately
       phaseTimer: 0,
       currentPhase: PHASES[2],
@@ -302,7 +349,7 @@
     if (p.invuln > 0 && !respawnToSafe) return;
 
     s.lives = Math.max(0, s.lives - 1);
-    p.invuln = 1.45;
+    p.invuln = INVULN_DURATION;
     window.labAudio.playHurt();
     spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#ff2a55', 14);
 
@@ -326,9 +373,14 @@
     appMode = 'win';
     keys.clear();
     const lvl = gameState.level;
+    const timeSaved = Math.ceil(gameState.timeLeft);
     completedLevels.add(lvl.id);
+    if (!Number.isFinite(bestTimes[lvl.id]) || timeSaved > bestTimes[lvl.id]) {
+      bestTimes[lvl.id] = timeSaved;
+    }
+    saveProgress();
     runStats[lvl.id] = {
-      timeLeft: Math.ceil(gameState.timeLeft),
+      timeLeft: timeSaved,
       lives: gameState.lives
     };
     window.labAudio.playWin();
@@ -444,7 +496,7 @@
     }
 
     // Jump buffering & Coyote time
-    if (p.onGround) p.coyoteTimer = 0.09;
+    if (p.onGround) p.coyoteTimer = COYOTE_TIME;
     else p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
 
     if (p.jumpBuffer > 0) p.jumpBuffer = Math.max(0, p.jumpBuffer - dt);
@@ -459,7 +511,7 @@
     }
 
     // Gravity
-    p.vy = Math.min(820, p.vy + GRAVITY * dt);
+    p.vy = Math.min(MAX_FALL_SPEED, p.vy + GRAVITY * dt);
 
     // Push player safely out if a barrier just locked on top of them
     for (const b of s.level.barriers) {
@@ -529,7 +581,7 @@
     const pcx = p.x + p.w / 2;
     const pcy = p.y + p.h / 2;
     let nearest = null;
-    let nearestDist = 56;
+    let nearestDist = SIPHON_RADIUS;
     for (const sp of s.siphons) {
       const scx = sp.x + sp.w / 2;
       const scy = sp.y + sp.h / 2;
