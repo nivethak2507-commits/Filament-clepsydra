@@ -14,6 +14,7 @@
   const DEFAULT_LIVES = GAMEPLAY.DEFAULT_LIVES ?? 3;
   const INVULN_DURATION = GAMEPLAY.INVULN_DURATION ?? 1.45;
   const SIPHON_RADIUS = GAMEPLAY.SIPHON_INTERACT_RADIUS ?? 56;
+  const MAX_PARTICLES = GAMEPLAY.MAX_PARTICLES ?? 120;
   const PHASES = CFG.PHASES ? [...CFG.PHASES] : ['RED', 'AMBER', 'CYAN'];
   const PROGRESS_STORAGE_KEY = CFG.STORAGE_KEYS ? CFG.STORAGE_KEYS.PROGRESS : 'filament_clepsydra_progress_v1';
 
@@ -74,7 +75,10 @@
   let lastFrameTime = performance.now();
   let menuClock = 0;
   let dripSoundTimer = 0;
-
+  let hudLifeCells = [];
+  let hudVesselRefs = [];
+  const solidBuffer = [];
+ 
   function loadProgress() {
     try {
       if (typeof localStorage === 'undefined') return;
@@ -200,6 +204,18 @@
       state: 'cool'
     }));
 
+    const vesselMap = {};
+    const vesselSiphons = {};
+    for (const v of vessels) {
+      vesselMap[v.id] = v;
+      vesselSiphons[v.id] = { fill: null, drain: null };
+    }
+    for (const sp of siphons) {
+      if (vesselSiphons[sp.vesselId]) {
+        vesselSiphons[sp.vesselId][sp.mode] = sp;
+      }
+    }
+
     gameState = {
       level: lvl,
       elapsed: 0,
@@ -210,6 +226,8 @@
       phaseTimer: 0,
       currentPhase: PHASES[2],
       vessels,
+      vesselMap,
+      vesselSiphons,
       siphons,
       gates,
       exitGate: { ...lvl.exitGate, open: false },
@@ -242,7 +260,17 @@
   }
 
   function buildHudVessels() {
+    hudLivesEl.innerHTML = '';
+    hudLifeCells = [];
+    for (let i = 0; i < gameState.maxLives; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'life-cell';
+      hudLivesEl.appendChild(cell);
+      hudLifeCells.push(cell);
+    }
+
     hudVesselsEl.innerHTML = '';
+    hudVesselRefs = [];
     for (const v of gameState.vessels) {
       const chip = document.createElement('div');
       chip.className = 'vessel-chip';
@@ -261,6 +289,12 @@
         <div class="vessel-chip-target">TARGET: ${v.target}% (±${v.tolerance}%)</div>
       `;
       hudVesselsEl.appendChild(chip);
+      hudVesselRefs.push({
+        vessel: v,
+        chip,
+        pctEl: chip.querySelector(`#hud-vpct-${v.id}`) || document.getElementById(`hud-vpct-${v.id}`),
+        fillEl: chip.querySelector(`#hud-vfill-${v.id}`) || document.getElementById(`hud-vfill-${v.id}`)
+      });
     }
   }
 
@@ -270,12 +304,9 @@
 
     hudLevelEl.textContent = `LVL ${s.level.id} · ${s.level.difficulty}`;
 
-    // Lives
-    hudLivesEl.innerHTML = '';
-    for (let i = 0; i < s.maxLives; i++) {
-      const cell = document.createElement('div');
-      cell.className = `life-cell${i >= s.lives ? ' lost' : ''}`;
-      hudLivesEl.appendChild(cell);
+    // Lives (class toggle only, no per-frame DOM reconstruction)
+    for (let i = 0; i < hudLifeCells.length; i++) {
+      hudLifeCells[i].classList.toggle('lost', i >= s.lives);
     }
 
     // Timer
@@ -294,16 +325,12 @@
 
     // Vessels
     let matchedCount = 0;
-    for (const v of s.vessels) {
+    for (const ref of hudVesselRefs) {
+      const v = ref.vessel;
       if (v.matched) matchedCount++;
-      const chip = document.getElementById(`hud-vessel-${v.id}`);
-      const pctEl = document.getElementById(`hud-vpct-${v.id}`);
-      const fillEl = document.getElementById(`hud-vfill-${v.id}`);
-      if (chip && pctEl && fillEl) {
-        chip.classList.toggle('matched', v.matched);
-        pctEl.textContent = `${Math.round(v.level)}%`;
-        fillEl.style.width = `${Math.max(0, Math.min(100, v.level))}%`;
-      }
+      ref.chip.classList.toggle('matched', v.matched);
+      if (ref.pctEl) ref.pctEl.textContent = `${Math.round(v.level)}%`;
+      if (ref.fillEl) ref.fillEl.style.width = `${Math.max(0, Math.min(100, v.level))}%`;
     }
 
     // Progress
@@ -338,10 +365,12 @@
 
   function spawnBurst(x, y, color, count = 10) {
     if (!gameState) return;
+    const pts = gameState.particles;
     for (let i = 0; i < count; i++) {
+      if (pts.length >= MAX_PARTICLES) pts.shift();
       const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
       const spd = 45 + Math.random() * 110;
-      gameState.particles.push({
+      pts.push({
         x,
         y,
         vx: Math.cos(ang) * spd,
@@ -359,14 +388,15 @@
   }
 
   function getSolidColliders(s) {
-    const list = [...s.level.platforms];
+    solidBuffer.length = 0;
+    for (const plat of s.level.platforms) solidBuffer.push(plat);
     for (const g of s.gates) {
-      if (!g.open) list.push(g);
+      if (!g.open) solidBuffer.push(g);
     }
     for (const b of s.level.barriers) {
-      if (b.color !== s.currentPhase) list.push(b);
+      if (b.color !== s.currentPhase) solidBuffer.push(b);
     }
-    return list;
+    return solidBuffer;
   }
 
   function damagePlayer(reasonFallback, respawnToSafe = false) {
@@ -459,11 +489,11 @@
 
     // Water vessel physics
     let anyFilling = false;
-    const vesselMap = {};
+    const vesselMap = s.vesselMap;
     for (const v of s.vessels) {
-      vesselMap[v.id] = v;
-      const fillSiphon = s.siphons.find((sp) => sp.vesselId === v.id && sp.mode === 'fill' && sp.active);
-      const drainSiphon = s.siphons.find((sp) => sp.vesselId === v.id && sp.mode === 'drain' && sp.active);
+      const pair = s.vesselSiphons[v.id] || {};
+      const fillSiphon = pair.fill && pair.fill.active ? pair.fill : null;
+      const drainSiphon = pair.drain && pair.drain.active ? pair.drain : null;
       v.filling = Boolean(fillSiphon);
       v.draining = Boolean(drainSiphon);
 
