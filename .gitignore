@@ -1,17 +1,32 @@
-# Dependencies and build outputs
-node_modules/
-dist/
-build/
-
-# Logs and debug files
-*.log
-npm-debug.log*
-
-# OS and editor metadata
+# Operating System Files
 .DS_Store
 Thumbs.db
-desktop.ini
+Desktop.ini
+
+# IDE and Editor Files
 .vscode/
 .idea/
 *.swp
 *.swo
+
+# Temporary Files
+*.tmp
+*.temp
+*.log
+
+# Backup Files
+*.bak
+*.old
+*~
+
+# Dependencies
+node_modules/
+
+# Environment Variables
+.env
+.env.local
+
+# Build and Coverage Output
+dist/
+build/
+coverage/
