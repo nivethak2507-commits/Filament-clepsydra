@@ -1,0 +1,10 @@
+# Default repository ownership
+* @nivethak2507-commits
+
+# GitHub configuration ownership
+/.github/ @nivethak2507-commits
+
+# Repository configuration ownership
+/.gitignore @nivethak2507-commits
+/.editorconfig @nivethak2507-commits
+/.gitattributes @nivethak2507-commits
