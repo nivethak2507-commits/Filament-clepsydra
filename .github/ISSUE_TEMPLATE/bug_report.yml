@@ -1,0 +1,67 @@
+﻿name: Bug Report
+description: Report a problem in Filament Clepsydra
+title: "[BUG] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue. Please include clear reproduction steps.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: Describe what happened.
+      placeholder: Explain the issue...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: List steps to reproduce the issue.
+      placeholder: |
+        1. Open the game.
+        2. Start a level.
+        3. Reproduce the issue.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: level
+    attributes:
+      label: Affected Level
+      options:
+        - Level 1
+        - Level 2
+        - Both
+        - Not applicable
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior
+      description: What happened instead?
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: e.g. Chrome 130
+    validations:
+      required: false
