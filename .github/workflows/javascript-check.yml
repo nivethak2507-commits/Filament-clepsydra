@@ -1,0 +1,35 @@
+﻿name: JavaScript Syntax Check
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  syntax-check:
+    name: Check JavaScript Files
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate audio.js
+        run: node --check audio.js
+
+      - name: Validate game.js
+        run: node --check game.js
+
+      - name: Validate levels.js
+        run: node --check levels.js
+
+      - name: Validate renderer.js
+        run: node --check renderer.js
