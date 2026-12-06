@@ -1,4 +1,4 @@
-﻿name: HTML Validation
+name: HTML Validation
 
 on:
   push:
@@ -15,7 +15,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Validate HTML document
         uses: html-validate/html-validate-action@v2
